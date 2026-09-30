@@ -1,5 +1,7 @@
 # Independent review: Vector Range, PR #1
 
+> Update: the first two specific reproductions below are resolved in newer commit 034d57bc918bc3fff1a33b2a6182408fd6a3ed25. This report remains the record for bd38212. See ADDENDUM-034d57b.md for exact current findings and verification status.
+
 Reviewed 2026-09-30, exact head `bd38212c092773348d05620138e86b62c3bd0e84` on `aella/rust-fps-prototype`.
 
 Scope: read-only behavioral, test, and provenance review against the supplied standalone Rust FPS behavioral specification. No production edits, external comments, merges, or deployments were made by this reviewer. The isolated checkout is clean.
