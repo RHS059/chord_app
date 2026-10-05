@@ -73,7 +73,7 @@ install_env() {
     log "creating Python $PYTHON_VERSION env with vLLM $VLLM_VERSION (several minutes)"
     uv venv --quiet --python "$PYTHON_VERSION" "$ENV_DIR"
     uv pip install --quiet --python "$ENV_DIR/bin/python" \
-      "vllm==$VLLM_VERSION" huggingface_hub
+      "vllm==$VLLM_VERSION" huggingface_hub ninja
   fi
 }
 
@@ -95,7 +95,9 @@ start_server() {
     return
   fi
   log "starting vLLM: $SERVED_NAME, max_model_len=$MAX_MODEL_LEN, max_num_seqs=$MAX_NUM_SEQS"
-  nohup "$ENV_DIR/bin/vllm" serve "$MODEL_DIR" \
+  # The venv's bin must be on PATH: FlashInfer JIT-compiles kernels with the
+  # venv's ninja and fails with FileNotFoundError otherwise.
+  PATH="$ENV_DIR/bin:$PATH" nohup "$ENV_DIR/bin/vllm" serve "$MODEL_DIR" \
     --served-model-name "$SERVED_NAME" \
     --host 127.0.0.1 --port "$PORT" \
     --max-model-len "$MAX_MODEL_LEN" --max-num-seqs "$MAX_NUM_SEQS" \
