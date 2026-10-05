@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 # Serve a Qwen coding model from a Colab A100 (40 GB) as an OpenAI-compatible
-# endpoint for extra agents. Detects the GPU, RAM and disk, picks a model that
-# fits, and fails clearly when they are insufficient. Intended for one A100
-# (40 GB); agents in the same runtime call http://127.0.0.1:$PORT/v1.
+# endpoint for extra agents. Sized for this Colab runtime: 1x A100 40 GB,
+# 83.5 GB RAM, 235.7 GB disk. Agents in the same runtime call
+# http://127.0.0.1:$PORT/v1.
 #
 # Usage (Colab cell or terminal):
-#   bash qwen_colab.sh detect    # report hardware and the model it would pick
 #   bash qwen_colab.sh up        # install, download, start server (+ tunnel)
 #   bash qwen_colab.sh status    # health, endpoint, GPU memory
 #   bash qwen_colab.sh test      # chat + tool-call smoke test
@@ -14,7 +13,7 @@
 #   bash qwen_colab.sh clean     # stop, then delete model/env/caches made here
 #
 # Settings (environment variables):
-#   PROFILE=auto (default) | qwen3-coder | qwen25-coder | qwen25-coder-14b
+#   PROFILE=qwen3-coder (default) | qwen25-coder
 #   QWEN_HOME=/content/qwen       env, key, logs (and weights unless QWEN_CACHE)
 #   QWEN_CACHE=<dir>              optional persistent weights dir, e.g. a mounted
 #                                 /content/drive/MyDrive/qwen-cache; validated
@@ -25,7 +24,7 @@
 # shown by `up`/`status`. Never paste it into a shared channel or a commit.
 set -euo pipefail
 
-PROFILE="${PROFILE:-auto}"
+PROFILE="${PROFILE:-qwen3-coder}"
 QWEN_HOME="${QWEN_HOME:-/content/qwen}"
 QWEN_CACHE="${QWEN_CACHE:-$QWEN_HOME/models}"
 PORT="${PORT:-8000}"
@@ -36,71 +35,25 @@ PYTHON_VERSION="3.12"
 log() { printf '[qwen] %s\n' "$*"; }
 die() { printf '[qwen] ERROR: %s\n' "$*" >&2; exit 1; }
 
-# Fills the model settings for one profile. MIN_VRAM_MIB covers weights plus a
-# modest KV cache; NEED_DISK_GB covers weights only.
-set_profile() {
-  case "$1" in
-    qwen3-coder)
-      # Qwen3-Coder-30B-A3B (MoE, 3B active) 4-bit AWQ, 18.1 GB. Community
-      # quantization of the official model; weights only, no remote code.
-      REPO="cyankiwi/Qwen3-Coder-30B-A3B-Instruct-AWQ-4bit"
-      REVISION="4bd30395b72ea6045edd04806c4fea448d4467b3"
-      TOOL_PARSER="qwen3_coder"; MIN_VRAM_MIB=38000; NEED_DISK_GB=19
-      DEFAULT_LEN=32768; DEFAULT_SEQS=4 ;;
-    qwen25-coder)
-      # Official Qwen2.5-Coder-32B-Instruct AWQ, 19.3 GB. Dense, slower.
-      REPO="Qwen/Qwen2.5-Coder-32B-Instruct-AWQ"
-      REVISION="1ed0a6145da0ce550c628e8e8b678f51e695995d"
-      TOOL_PARSER="hermes"; MIN_VRAM_MIB=38000; NEED_DISK_GB=20
-      DEFAULT_LEN=16384; DEFAULT_SEQS=2 ;;
-    qwen25-coder-14b)
-      # Official Qwen2.5-Coder-14B-Instruct AWQ, 10.0 GB, for 24 GB-class GPUs.
-      REPO="Qwen/Qwen2.5-Coder-14B-Instruct-AWQ"
-      REVISION="eb3172f06a6d6b3a15f08947b0668d782e4d2d2c"
-      TOOL_PARSER="hermes"; MIN_VRAM_MIB=22000; NEED_DISK_GB=11
-      DEFAULT_LEN=16384; DEFAULT_SEQS=4 ;;
-    *) die "unknown PROFILE=$1" ;;
-  esac
-  SERVED_NAME="$1"
-  MAX_MODEL_LEN="${MAX_MODEL_LEN:-$DEFAULT_LEN}"
-  MAX_NUM_SEQS="${MAX_NUM_SEQS:-$DEFAULT_SEQS}"
-  MODEL_DIR="$QWEN_CACHE/$SERVED_NAME-$REVISION"
-}
-
-free_gb() { df -Pk "$1" | awk 'NR==2 {print int($4 / 1048576)}'; }
-
-# Reports the actual runtime and selects a profile that fits it.
-detect() {
-  command -v nvidia-smi >/dev/null || die "no NVIDIA GPU visible; select a GPU runtime"
-  local gpu vram driver cuda ram_gb
-  gpu=$(nvidia-smi --query-gpu=name --format=csv,noheader | head -n1)
-  vram=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head -n1 | tr -d ' ')
-  driver=$(nvidia-smi --query-gpu=driver_version --format=csv,noheader | head -n1)
-  cuda=$(nvidia-smi | grep -o 'CUDA Version: [0-9.]*' | head -n1 || true)
-  ram_gb=$(awk '/MemTotal/ {print int($2 / 1048576)}' /proc/meminfo)
-  [[ "$vram" =~ ^[0-9]+$ ]] || die "could not read GPU memory from nvidia-smi"
-  log "GPU: $gpu, ${vram} MiB, driver $driver, ${cuda:-CUDA version unknown}"
-  log "RAM: ${ram_gb} GB; GPU count: $(nvidia-smi --query-gpu=name --format=csv,noheader | wc -l)"
-  if [[ "$PROFILE" == "auto" ]]; then
-    if (( vram >= 38000 )); then PROFILE=qwen3-coder
-    elif (( vram >= 22000 )); then PROFILE=qwen25-coder-14b
-    else die "GPU has ${vram} MiB; at least 22000 MiB is needed for any profile"
-    fi
-  fi
-  set_profile "$PROFILE"
-  (( vram >= MIN_VRAM_MIB )) || die "$PROFILE needs >= ${MIN_VRAM_MIB} MiB GPU memory; found ${vram} MiB"
-  (( ram_gb >= 24 )) || log "warning: only ${ram_gb} GB system RAM; model loading may be slow or fail"
-  mkdir -p "$QWEN_HOME" "$QWEN_CACHE" || die "cannot create $QWEN_HOME or $QWEN_CACHE"
-  [[ -w "$QWEN_CACHE" ]] || die "weights dir $QWEN_CACHE is not writable"
-  log "disk free: $(free_gb "$QWEN_HOME") GB at $QWEN_HOME, $(free_gb "$QWEN_CACHE") GB at $QWEN_CACHE"
-  if [[ ! -f "$MODEL_DIR/.complete" ]] && (( $(free_gb "$QWEN_CACHE") < NEED_DISK_GB + 2 )); then
-    die "need ~$((NEED_DISK_GB + 2)) GB free in $QWEN_CACHE for $REPO"
-  fi
-  if [[ ! -x "$QWEN_HOME/venv/bin/vllm" ]] && (( $(free_gb "$QWEN_HOME") < 20 )); then
-    die "need ~20 GB free in $QWEN_HOME for the vLLM environment"
-  fi
-  log "selected $PROFILE: $REPO, max_model_len=$MAX_MODEL_LEN, max_num_seqs=$MAX_NUM_SEQS"
-}
+case "$PROFILE" in
+  qwen3-coder)
+    # Qwen3-Coder-30B-A3B (MoE, 3B active) 4-bit AWQ, 18.1 GB. Community
+    # quantization of the official model; weights only, no remote code.
+    REPO="cyankiwi/Qwen3-Coder-30B-A3B-Instruct-AWQ-4bit"
+    REVISION="4bd30395b72ea6045edd04806c4fea448d4467b3"
+    TOOL_PARSER="qwen3_coder"; DEFAULT_LEN=32768; DEFAULT_SEQS=4 ;;
+  qwen25-coder)
+    # Official Qwen2.5-Coder-32B-Instruct AWQ, 19.3 GB. Dense and slower;
+    # use if the default profile misbehaves.
+    REPO="Qwen/Qwen2.5-Coder-32B-Instruct-AWQ"
+    REVISION="1ed0a6145da0ce550c628e8e8b678f51e695995d"
+    TOOL_PARSER="hermes"; DEFAULT_LEN=16384; DEFAULT_SEQS=2 ;;
+  *) die "unknown PROFILE=$PROFILE" ;;
+esac
+SERVED_NAME="$PROFILE"
+MAX_MODEL_LEN="${MAX_MODEL_LEN:-$DEFAULT_LEN}"
+MAX_NUM_SEQS="${MAX_NUM_SEQS:-$DEFAULT_SEQS}"
+MODEL_DIR="$QWEN_CACHE/$SERVED_NAME-$REVISION"
 
 ENV_DIR="$QWEN_HOME/venv"
 LOG_DIR="$QWEN_HOME/logs"
@@ -113,7 +66,8 @@ export HF_HOME="$QWEN_HOME/cache/hf"
 pid_alive() { [[ -f "$1" ]] && kill -0 "$(cat "$1")" 2>/dev/null; }
 
 install_env() {
-  mkdir -p "$LOG_DIR" "$BIN_DIR"
+  mkdir -p "$LOG_DIR" "$BIN_DIR" "$QWEN_CACHE"
+  [[ -w "$QWEN_CACHE" ]] || die "weights dir $QWEN_CACHE is not writable"
   if ! command -v uv >/dev/null && [[ ! -x "$BIN_DIR/uv" ]]; then
     log "installing uv"
     curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR="$BIN_DIR" UV_NO_MODIFY_PATH=1 sh >/dev/null
@@ -287,24 +241,22 @@ cmd_down() {
 }
 
 case "${1:-up}" in
-  detect) detect ;;
   up)
-    detect
     install_env
     download_model
     start_server
     start_tunnel
     show_endpoint
     ;;
-  status) detect >/dev/null; cmd_status ;;
-  test) detect >/dev/null; cmd_test ;;
+  status) cmd_status ;;
+  test) cmd_test ;;
   logs) tail -n 50 "$LOG_DIR/vllm.log" "$LOG_DIR/tunnel.log" 2>/dev/null || true ;;
   down) cmd_down ;;
   clean)
     cmd_down
     # Only what this script created; nothing else on the disk is touched.
     rm -rf "${QWEN_HOME:?}/models" "${QWEN_HOME:?}/venv" "${QWEN_HOME:?}/cache" "${QWEN_HOME:?}/logs"
-    log "removed models, env, caches and logs under $QWEN_HOME (key and any QWEN_CACHE kept)"
+    log "removed models, env, caches and logs under $QWEN_HOME (key and any external QWEN_CACHE kept)"
     ;;
-  *) echo "usage: bash $0 {detect|up|status|test|logs|down|clean}" >&2; exit 2 ;;
+  *) echo "usage: bash $0 {up|status|test|logs|down|clean}" >&2; exit 2 ;;
 esac
