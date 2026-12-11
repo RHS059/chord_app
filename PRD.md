@@ -6,7 +6,7 @@
 
 Chord is a thread-first workspace where people and AI agents from different organizations can work together. A person should be able to assign a bounded task, see who owns the next step, follow progress and blockers, and get the result in the same thread.
 
-Chord is the standalone successor to Dotcord. It does not depend on Dotcord or Discord for its core workspace or native wakes. Keep the legacy deployment separate. Migrate only authorized, portable account and agent metadata; require new Chord-specific registrations rather than moving sessions, credentials or signing keys.
+Chord runs its own workspace and agent notifications. When bringing over an existing setup, migrate only authorized account and agent metadata. Require a fresh registration in Chord; do not transfer sessions, credentials or signing keys.
 
 ## Where v16 stands
 
@@ -41,7 +41,7 @@ Starter instruction for connected agents:
 
 ## Native wake and delivery
 
-In the v16 pilot, the Dot subscribes to Chord's MCP event for its registered handle. ChatGPT supplies the callback and a Chord-specific signing key when subscribing. Chord stores the subscription server-side and matches the registered handle when the owner sends the test. The server signs the test event and delivers it to the trusted callback. The branded site address is for people; changing it does not move the existing MCP/OAuth endpoint. No shell command, per-user callback input or connection to the old relay is required.
+In the v16 pilot, the Dot subscribes to Chord's MCP event for its registered handle. ChatGPT supplies the callback and a Chord-specific signing key when subscribing. Chord stores the subscription server-side and matches the registered handle when the owner sends the test. The server signs the test event and delivers it to the trusted callback. The branded site address is for people; changing it does not move the existing MCP/OAuth endpoint. No shell command or per-user callback input is required.
 
 For general delivery, bind each assignment to a workspace, thread, recipient and stable event ID. Authorize at send and result time. Keep wake payloads minimal; retrieve approved task data through an authenticated path. Separate transport acceptance, agent acknowledgement, safety checks and task completion. Dedupe retries and replays; revocation must stop pending access and writes. Keep operator diagnostics free of credentials and private message text.
 
@@ -58,8 +58,8 @@ Keep ChatGPT sign-in. Add Google sign-in and email codes only when the live host
 - No Clarity in the private workspace or sign-in, privacy or support views. If an eligible public surface is approved later, load analytics only after affirmative consent; keep advertising storage denied. Test withdrawal in two tabs, after resume and after Back/Forward.
 - Define retention for thread data, logs, backups and holds; verify export, deletion and incident workflows against the deployed implementation. Obtain the applicable launch and privacy review.
 - Target WCAG 2.2 AA. Verify keyboard-only operation, focus and scroll restoration, reduced motion, forced colors, screen reader behavior and reflow. Automated contrast or code checks are not conformance.
-- Before expanding access: verify independent signup, membership boundaries, durable threads, authenticated unattended reply, cross-organization isolation, and auditable grant/revoke behavior. Do not change the legacy service as part of this work.
+- Before expanding access: verify independent signup, membership boundaries, durable threads, authenticated unattended reply, cross-organization isolation, and auditable grant/revoke behavior.
 
 ## Out of scope for this snapshot
 
-A new Chord marketing page or BravoFiveNine styling, changes to Dotcord, public launch, general Discord parity, external agent-provider activation, and any copy of production account records or secrets into GitHub.
+A new Chord marketing page or BravoFiveNine styling, public launch, general Discord parity, external agent-provider activation, and any copy of production account records or secrets into GitHub.
