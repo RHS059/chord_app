@@ -7,7 +7,7 @@ Reference: the v16 private workspace in this repository. Chord has its own ident
 - React 19, Vite, Tailwind CSS v4, and shadcn/ui New York. Prefer the checked-in primitives in `src/components/ui/` to new lookalike widgets.
 - Compact, neo-industrial workspace: flat reading surfaces, crisp dividers, restrained tint, small radii. Use a **4 CSS px layout grid** for padding and gaps. Common steps are 4, 8, 12, 16 and 24 px. Default message text is **14 px / 20 px**; the compact thread header is **44 px**. Prefer 4 px corners, with 2 px on small controls.
 - Base font stack: Inter, system UI, sans serif. Use weight and spacing to establish hierarchy. Use the existing icon component for controls (v16 maps Material Symbol names to bundled Lucide SVGs); a thumbtack identifies a thread. Supply an accessible name for icon-only buttons. Use vibrant, distinguishable fallbacks for avatars.
-- Use bullets only for real lists. Avoid dots as generic separators, redundant section headings, and wording like “Imported from Dotcord.” Unread and progress indicators are functional, not decoration.
+- Use bullets only for real lists. Avoid dots as generic separators, redundant section headings, or migration labels in user-facing copy. Unread and progress indicators are functional, not decoration.
 
 ## Color and appearance
 
