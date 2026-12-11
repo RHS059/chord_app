@@ -1,0 +1,45 @@
+/* Distinguish a control boundary, a surface divider, and a selected-state cue. */
+:root {--ui-hairline:var(--ui-separator,var(--line));--response-color:var(--ui-response-mark);--agent-avatar-background:#a9cae4;--agent-avatar-foreground:#1b2730}
+:root[data-scheme=light]{--agent-avatar-background:#284f68;--agent-avatar-foreground:#fffdf9;--response-color:var(--ui-response-mark)}
+.shell .top .search-trigger,.shell .top .search-trigger:is(:hover,:active),.shell .segment-options,.shell .field,.shell .composebox,.setup-checklist button:not(.iconbtn){border-color:var(--ui-essential-line,var(--control-line))}
+.shell .top .search-trigger,.shell .segment-options,.shell .field,.shell .composebox{background-color:var(--ui-input-fill)}
+.shell .segment-options input:checked+span{box-shadow:inset 0 0 0 1px var(--ui-outline-color)}
+.shell .thread-list li .card[aria-current=true]{box-shadow:inset 0 0 0 1px var(--ui-outline-color)}
+.shell .side .channel[aria-current=page]{box-shadow:inset 0 0 0 1px var(--ui-outline-color)}
+.shell .thread-list li .card:focus-visible,.shell .side .channel:focus-visible,.shell .segment-options input:focus-visible+span{outline:2px solid var(--ui-outline-color);outline-offset:-3px}
+.shell .count:not(.mention),.shell .opening-pip,.shell .thread-status.is-closed,.shell .reaction:not([aria-pressed=true]){background-color:var(--ui-neutral-badge-fill)}
+.shell .composefoot .primary:disabled{background:var(--ui-inactive-control-fill);color:var(--ui-row-muted);opacity:1;border:1px solid var(--ui-essential-line)}
+.shell .thread-status,.shell .count,.shell .opening-pip,.shell .agent-pill{border:1px solid transparent}
+.shell .avatar.agent-avatar{border-radius:8px;background:var(--agent-avatar-background);color:var(--agent-avatar-foreground)}
+.shell .avatar.agent-avatar [data-slot=avatar-fallback]{color:inherit;border-radius:inherit;font-size:inherit}
+.shell .reaction{min-height:24px;min-width:24px}
+.opening-clip{max-block-size:var(--opening-limit,240px);overflow:hidden}
+.opening-full{display:flow-root}
+.opening-clip:focus-within{max-block-size:none}
+.shell .setting-section>h2:focus{outline:none}
+.shell .setting-section>h2:focus-visible{text-decoration:underline;text-decoration-color:var(--ui-outline-color);text-underline-offset:4px;text-decoration-thickness:2px}
+@media(min-width:1160px){.shell.settings-shell .main>.top>.top-actions{position:absolute;right:var(--ui-gutter);top:50%;transform:translateY(-50%)}}
+@media(prefers-contrast:more){:root{--ui-hairline:var(--ui-essential-line)}}
+@media(forced-colors:active){
+ .shell .thread-status,.shell .count,.shell .opening-pip,.shell .agent-pill,.shell .top .search-trigger,.shell .segment-options,.shell .field,.shell .composebox,.shell .composefoot .primary:disabled{border-color:CanvasText}
+ .shell .side .channel[aria-current=page],.shell .thread-list li .card[aria-current=true],.shell .segment-options input:checked+span{outline:2px solid Highlight;outline-offset:-2px;box-shadow:none}
+ .shell .thread-list li .card:focus-visible,.shell .side .channel:focus-visible{outline-offset:-4px}
+ .shell .agent-avatar{outline:1px solid CanvasText;outline-offset:-1px}
+}
+.chord-welcome{max-width:640px;margin:auto;min-height:100dvh;padding:40px 20px;display:flex;flex-direction:column;gap:24px;color:var(--text);background:var(--main)}
+.welcome-content{display:grid;justify-items:start;gap:12px;padding-top:32px}
+.welcome-brand{font-size:16px;font-weight:700}
+.welcome-content h1{font-size:32px;line-height:1.15;margin:0}
+.welcome-content p,.chord-welcome>p{margin:0;color:var(--ui-row-muted,var(--muted))}
+.welcome-footer{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.welcome-footer a,.welcome-footer button{color:var(--text)}
+.welcome-consent{padding:16px;border:1px solid var(--ui-essential-line);border-radius:8px;background:var(--surface)}
+.welcome-consent h2{font-size:16px;margin:0 0 8px}
+.welcome-consent p{margin:0 0 12px}
+.welcome-consent .group{flex-wrap:wrap}
+.welcome-consent button{min-height:36px;color:var(--text);border-color:var(--ui-essential-line)}
+.shell .search-trigger kbd,.segment-options label>span,.local-demo-notice{color:var(--ui-row-muted,var(--muted))}
+.shell .agent-stepper .stepper-summary strong{animation:none}
+[cmdk-item][aria-disabled=true].muted{color:var(--ui-row-muted,var(--muted));opacity:1}
+
+@media(max-width:1159px){.shell .search-trigger kbd{display:none}}

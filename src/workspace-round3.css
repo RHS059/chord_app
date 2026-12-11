@@ -1,0 +1,77 @@
+/* Thread UI refinements. Accent fills do not depend on unread weight. */
+:root {
+  --nav-hover-fill:color-mix(in srgb,var(--accent) 15%,var(--side));
+  --nav-current-fill:color-mix(in srgb,var(--accent) 27%,var(--side));
+  --nav-pressed-fill:color-mix(in srgb,var(--accent) 34%,var(--side));
+  --response-color:#ca4800;
+}
+:root[data-scheme=dark]{--response-color:#ffac54}
+.shell .side .channel:not([aria-current=page]):hover {background:var(--nav-hover-fill);color:var(--text)}
+.shell .side .channel[aria-current=page] {background:var(--nav-current-fill);color:var(--text);font-weight:700}
+.shell .side .channel[aria-current=page]:hover,.shell .side .channel:active {background:var(--nav-pressed-fill);color:var(--text)}
+.shell .side .channel[aria-current=page] .icon {color:inherit}
+
+/* Explicit foreground/background pairs keep initials legible in all palettes. */
+.shell .human-avatar {background:var(--avatar-color,#a13e50);color:#fff;outline:none}
+.shell .human-avatar[data-tint="0"] {--avatar-color:#a13e50}
+.shell .human-avatar[data-tint="1"] {--avatar-color:#205bbd}
+.shell .human-avatar[data-tint="2"] {--avatar-color:#773bb2}
+.shell .human-avatar[data-tint="3"] {--avatar-color:#08755e}
+.shell .human-avatar[data-tint="4"] {--avatar-color:#9b510b}
+.shell .human-avatar[data-tint="5"] {--avatar-color:#ad365f}
+.shell .human-avatar [data-slot=avatar-fallback] {color:inherit;font-size:inherit}
+.shell .thread .thread-opening {
+  border:1px solid var(--ui-hairline);
+  grid-template-columns:32px minmax(0,1fr);
+  gap:12px;
+  padding:12px;
+}
+.opening-disclosure {position:relative;min-width:0}
+.opening-excerpt {font-size:14px;line-height:20px;white-space:pre-wrap;overflow-wrap:anywhere}
+.opening-measure {position:absolute;inset-inline:0;top:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none}
+.opening-preview {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin:4px 0}
+.opening-controls {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;margin-top:8px}
+.opening-controls hr {width:100%;margin:0;border:0;border-block-start:1px solid var(--ui-hairline)}
+.opening-controls button {height:32px;padding:0 8px;font-size:12px;font-weight:650;color:var(--text)}
+.opening-controls button:hover {background:var(--nav-hover-fill)}
+
+.shell .thread-list li .card {grid-template-columns:32px minmax(0,1fr) 60px 80px 68px;gap:12px}
+.shell .thread-list .card .card-title {display:flex;align-items:center;gap:8px;min-width:0}
+.card-title-text {min-width:0;overflow:hidden;text-overflow:ellipsis}
+.shell .thread-list .thread-pin {margin-left:0;flex:none}
+.response-indicator {width:8px;height:8px;border-radius:50%;background:var(--response-color);flex:none;display:inline-block}
+
+.empty-first-thread {
+  width:min(100%,560px);
+  margin:clamp(24px,10vh,88px) auto 24px;
+  padding:40px 24px;
+  display:grid;
+  justify-items:center;
+  gap:16px;
+  text-align:center;
+  border:1px solid var(--ui-hairline);
+  border-radius:var(--ui-panel-radius);
+  background:var(--ui-raised);
+}
+.empty-first-copy {display:grid;gap:8px}
+.empty-first-thread h2 {margin:0;font-size:24px;line-height:28px;font-weight:650;letter-spacing:-.025em}
+.empty-first-thread p {margin:0;font-size:14px;line-height:20px;color:var(--ui-row-muted,var(--muted))}
+.empty-first-thread .primary {min-height:40px;margin-top:4px}
+.empty-art-grid {stroke:var(--ui-hairline)}
+.empty-art-back {fill:var(--ui-subtle);stroke:var(--ui-essential-line,var(--control-line))}
+.empty-art-front {fill:var(--ui-raised);stroke:var(--ui-essential-line,var(--control-line))}
+.empty-art-lines {stroke:var(--ui-essential-line,var(--control-line))}
+.empty-art-add {fill:var(--accent)}
+.empty-art-plus {stroke:var(--ink)}
+@media(min-width:641px) and (hover:hover) and (forced-colors:none){
+  .shell .thread-opening .meta {padding-inline-end:72px}
+  .shell .thread-opening .message-toolbar {top:8px;right:8px;padding:0;gap:4px}
+  .shell .thread-opening .message-toolbar .iconbtn {min-height:28px;height:28px;min-width:28px;width:28px}
+}
+@media(max-width:640px){
+  .shell .thread-list li .card {grid-template-columns:28px minmax(0,1fr) 48px 48px;gap:8px;padding-inline:12px}
+  .empty-first-thread {margin-top:24px;padding:32px 16px}
+}
+@media(forced-colors:active){
+  .response-indicator{background:Highlight;forced-color-adjust:none}
+}
