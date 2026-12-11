@@ -1,0 +1,21 @@
+.app-skip{
+ position:fixed;
+ inset-block-start:8px;
+ inset-inline-start:8px;
+ z-index:60;
+ transform:translateY(calc(-100% - 24px));
+ padding:8px 12px;
+ border-radius:6px;
+ background:var(--accent);
+ color:var(--ink);
+ font-weight:600;
+}
+.app-skip:focus{
+ transform:none;
+ outline:2px solid var(--ui-outline-color,var(--focus));
+ outline-offset:2px;
+}
+@media(forced-colors:active){
+ .app-skip{background:Canvas;color:CanvasText;border:1px solid CanvasText}
+ .app-skip:focus{outline-color:Highlight}
+}
